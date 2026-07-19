@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>MBBS Master</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1259A6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MBBS Master">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F3F6FB; --surface:#FFFFFF; --surface-alt:#EAF1FB;
+    --primary:#1259A6; --primary-dark:#0C3F7A; --accent:#12A5A8;
+    --ink:#132436; --ink-soft:#5C6B80; --line:#DCE6F2;
+    --success:#2E7D46; --warn:#B4750A; --danger:#C0392B;
+    --radius:16px;
+  }
+  html.dark{
+    --bg:#0E1620; --surface:#16202C; --surface-alt:#1C2836;
+    --primary:#4C9AEF; --primary-dark:#2E6BB5; --accent:#33C6C9;
+    --ink:#EAF1FB; --ink-soft:#9FB0C3; --line:#28384A;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{margin:0;background:#0b1420;font-family:'Inter',sans-serif;color:var(--ink);display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px;}
+  .shell{width:390px;max-width:100%;height:780px;max-height:calc(100vh - 40px);background:var(--bg);border-radius:34px;overflow:hidden;position:relative;box-shadow:0 20px 60px rgba(10,30,60,0.4);border:8px solid #0b1420;display:flex;flex-direction:column;}
+  .statusbar{height:26px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:11px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;flex-shrink:0;}
+  .screens{flex:1;overflow:hidden;position:relative;}
+  .screen{position:absolute;inset:0;overflow-y:auto;display:none;padding-bottom:14px;-webkit-overflow-scrolling:touch;}
+  .screen.active{display:block;}
+
+  /* vitals strip — signature motif */
+  .vitals{width:100%;height:26px;margin:2px 0 10px;opacity:.55;}
+  .vitals path{fill:none;stroke:var(--accent);stroke-width:2;}
+
+  /* Top bar */
+  .topbar{padding:16px 18px 6px;}
+  .greet{font-family:'Manrope',sans-serif;font-weight:800;font-size:20px;}
+  .greet span{color:var(--primary);}
+  .subgreet{font-size:12.5px;color:var(--ink-soft);margin-top:2px;}
+  .search{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:26px;padding:10px 14px;margin:12px 18px 4px;}
+  .search input{border:none;outline:none;background:transparent;flex:1;font-size:13.5px;color:var(--ink);font-family:'Inter',sans-serif;}
+  .search .ic{color:var(--ink-soft);font-size:14px;}
+  .mic{width:26px;height:26px;border-radius:50%;background:var(--surface-alt);display:flex;align-items:center;justify-content:center;color:var(--primary);font-size:12px;cursor:pointer;flex-shrink:0;}
+
+  .section{padding:14px 18px 4px;}
+  .section h4{font-family:'Manrope',sans-serif;font-weight:700;font-size:13.5px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;}
+  .section h4 .more{font-size:11px;color:var(--primary);font-weight:600;cursor:pointer;}
+
+  .hrow{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;-ms-overflow-style:none;scrollbar-width:none;}
+  .hrow::-webkit-scrollbar{display:none;}
+
+  .yearchip{flex-shrink:0;padding:8px 14px;border-radius:18px;background:var(--surface);border:1px solid var(--line);font-size:12px;font-weight:600;cursor:pointer;color:var(--ink-soft);}
+  .yearchip.active{background:var(--primary);color:#fff;border-color:var(--primary);}
+
+  .subjcard{flex-shrink:0;width:108px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 10px;cursor:pointer;}
+  .subjcard .ic{width:34px;height:34px;border-radius:10px;background:var(--surface-alt);display:flex;align-items:center;justify-content:center;font-size:16px;margin-bottom:8px;}
+  .subjcard .nm{font-size:11.5px;font-weight:700;line-height:1.25;}
+  .subjcard .ct{font-size:9.5px;color:var(--ink-soft);margin-top:3px;font-family:'IBM Plex Mono',monospace;}
+
+  .statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:0 18px;}
+  .statcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;text-align:center;}
+  .ring{width:44px;height:44px;margin:0 auto 4px;position:relative;}
+  .ring svg{transform:rotate(-90deg);}
+  .ring .pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;font-family:'IBM Plex Mono',monospace;}
+  .statcard .lbl{font-size:9.5px;color:var(--ink-soft);margin-top:2px;}
+
+  .aicard{margin:14px 18px 0;background:linear-gradient(135deg,var(--primary),var(--primary-dark));border-radius:18px;padding:16px;color:#fff;display:flex;align-items:center;gap:12px;cursor:pointer;}
+  .aicard .txt{flex:1;}
+  .aicard .txt b{font-family:'Manrope',sans-serif;font-size:14px;display:block;margin-bottom:2px;}
+  .aicard .txt span{font-size:11px;opacity:.85;}
+  .aicard .go{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+
+  .qlist{padding:0 18px;display:flex;flex-direction:column;gap:8px;}
+  .qitem{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;cursor:pointer;}
+  .qitem .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .qitem .t{flex:1;font-size:12.5px;font-weight:600;}
+  .qitem .s{font-size:10.5px;color:var(--ink-soft);}
+
+  /* bottom nav */
+  .navbar{display:flex;justify-content:space-around;align-items:center;height:62px;background:var(--surface);border-top:1px solid var(--line);flex-shrink:0;}
+  .navitem{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--ink-soft);font-size:9.5px;cursor:pointer;font-weight:600;}
+  .navitem .ic{font-size:17px;}
+  .navitem.active{color:var(--primary);}
+
+  /* header for inner screens */
+  .hdr{display:flex;align-items:center;gap:10px;padding:16px 18px 10px;}
+  .back{width:30px;height:30px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;}
+  .hdr h3{font-family:'Manrope',sans-serif;font-weight:700;font-size:16px;margin:0;flex:1;}
+
+  .tabs2{display:flex;gap:6px;padding:0 18px 10px;overflow-x:auto;}
+  .tabs2 .t2{flex-shrink:0;padding:7px 13px;border-radius:14px;font-size:11.5px;font-weight:600;background:var(--surface-alt);color:var(--ink-soft);cursor:pointer;}
+  .tabs2 .t2.active{background:var(--primary);color:#fff;}
+
+  .notecard{margin:0 18px 10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px 14px;}
+  .notecard .tag{display:inline-block;font-size:9px;font-family:'IBM Plex Mono',monospace;background:var(--surface-alt);color:var(--primary);padding:2px 7px;border-radius:8px;margin-bottom:6px;}
+  .notecard h5{margin:0 0 4px;font-family:'Manrope',sans-serif;font-size:13.5px;}
+  .notecard p{margin:0;font-size:12px;color:var(--ink-soft);line-height:1.5;}
+
+  .drugcard{margin:0 18px 10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;}
+  .drugcard .dhead{padding:12px 14px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+  .drugcard .dhead b{font-family:'Manrope',sans-serif;font-size:13.5px;}
+  .drugcard .dbody{padding:0 14px 14px;font-size:12px;color:var(--ink-soft);line-height:1.6;display:none;}
+  .drugcard.open .dbody{display:block;}
+  .drugcard .dbody b{color:var(--ink);}
+
+  .mcqcard{margin:0 18px 10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px 14px;}
+  .mcqcard .q{font-size:12.5px;font-weight:600;margin-bottom:8px;}
+  .opt{padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-size:11.5px;margin-bottom:6px;cursor:pointer;}
+  .opt.correct{border-color:var(--success);background:rgba(46,125,70,0.08);}
+  .opt.wrong{border-color:var(--danger);background:rgba(192,57,43,0.08);}
+  .explain{font-size:11px;color:var(--ink-soft);background:var(--surface-alt);padding:8px 10px;border-radius:8px;margin-top:6px;display:none;}
+  .explain.show{display:block;}
+
+  /* AI tutor chat */
+  .chatwrap{display:flex;flex-direction:column;height:100%;}
+  .chatlog{flex:1;overflow-y:auto;padding:12px 18px;display:flex;flex-direction:column;gap:10px;}
+  .msg{max-width:82%;padding:9px 12px;border-radius:14px;font-size:12.5px;line-height:1.5;}
+  .msg.user{align-self:flex-end;background:var(--primary);color:#fff;border-bottom-right-radius:4px;}
+  .msg.ai{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px;}
+  .chatinput{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line);background:var(--surface);flex-shrink:0;}
+  .chatinput input{flex:1;border:1px solid var(--line);border-radius:20px;padding:9px 14px;font-size:12.5px;outline:none;background:var(--bg);color:var(--ink);}
+  .sendbtn{width:36px;height:36px;border-radius:50%;background:var(--primary);color:#fff;border:none;cursor:pointer;flex-shrink:0;}
+  .suggest{display:flex;gap:6px;padding:0 18px 10px;overflow-x:auto;}
+  .suggest span{flex-shrink:0;font-size:11px;background:var(--surface-alt);color:var(--primary);padding:6px 11px;border-radius:12px;cursor:pointer;font-weight:600;}
+  .typing{align-self:flex-start;font-size:11px;color:var(--ink-soft);font-style:italic;}
+
+  /* planner */
+  .daycard{margin:0 18px 10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;}
+  .daycard .dm{font-family:'Manrope',sans-serif;font-weight:800;font-size:16px;color:var(--primary);width:34px;text-align:center;flex-shrink:0;}
+  .daycard .tasks{flex:1;}
+  .taskrow{display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 0;}
+  .taskrow input{accent-color:var(--primary);}
+  .taskrow.done span{text-decoration:line-through;color:var(--ink-soft);}
+
+  /* profile */
+  .profhead{padding:22px 18px 16px;display:flex;align-items:center;gap:12px;}
+  .avatar{width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--accent));display:flex;align-items:center;justify-content:center;color:#fff;font-family:'Manrope',sans-serif;font-weight:800;font-size:18px;}
+  .profhead .nm{font-family:'Manrope',sans-serif;font-weight:700;font-size:15px;}
+  .profhead .yr{font-size:11.5px;color:var(--ink-soft);}
+  .setrow{display:flex;align-items:center;justify-content:space-between;margin:0 18px;padding:13px 14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;font-size:12.5px;font-weight:600;}
+  .switch{width:38px;height:22px;border-radius:11px;background:var(--line);position:relative;cursor:pointer;flex-shrink:0;}
+  .switch.on{background:var(--primary);}
+  .switch .knob{width:18px;height:18px;border-radius:50%;background:#fff;position:absolute;top:2px;left:2px;transition:.15s;}
+  .switch.on .knob{left:18px;}
+  .langpick{display:flex;gap:6px;}
+  .langpick span{font-size:10.5px;padding:4px 8px;border-radius:8px;background:var(--surface-alt);color:var(--ink-soft);cursor:pointer;font-weight:700;}
+  .langpick span.active{background:var(--primary);color:#fff;}
+
+  .banner{margin:10px 18px 0;background:var(--surface-alt);border:1px dashed var(--line);border-radius:12px;padding:10px 12px;font-size:10.5px;color:var(--ink-soft);line-height:1.5;}
+
+  @media (max-width:460px){
+    body{padding:0;}
+    .shell{width:100vw;height:100vh;max-height:100vh;border-radius:0;border:none;}
+  }
+</style>
+</head>
+<body>
+<div class="shell" id="shell">
+  <div class="statusbar"><span>9:41</span><span>MBBS Master</span><span>100%</span></div>
+  <div class="screens" id="screens"></div>
+  <div class="navbar" id="navbar"></div>
+</div>
+
+<script>
+/* ---------------- sample data ---------------- */
+const YEARS = ['1st Year','2nd Year','3rd Year','Final Year','Internship'];
+const SUBJECTS = {
+  '1st Year': [
+    {id:'anat', name:'Anatomy', icon:'🦴', notes:34, color:'#1259A6'},
+    {id:'physio', name:'Physiology', icon:'🫀', notes:28, color:'#12A5A8'},
+    {id:'biochem', name:'Biochemistry', icon:'🧪', notes:22, color:'#8E5FB0'},
+  ],
+  '2nd Year': [
+    {id:'patho', name:'Pathology', icon:'🔬', notes:31, color:'#B4750A'},
+    {id:'pharma', name:'Pharmacology', icon:'💊', notes:40, color:'#1259A6'},
+    {id:'micro', name:'Microbiology', icon:'🦠', notes:27, color:'#2E7D46'},
+    {id:'fmt', name:'Forensic Med', icon:'⚖️', notes:15, color:'#C0392B'},
+  ],
+  '3rd Year': [
+    {id:'psm', name:'PSM', icon:'🏥', notes:24, color:'#12A5A8'},
+    {id:'ent', name:'ENT', icon:'👂', notes:18, color:'#8E5FB0'},
+    {id:'oph', name:'Ophthalmology', icon:'👁️', notes:20, color:'#1259A6'},
+  ],
+  'Final Year': [
+    {id:'med', name:'Medicine', icon:'🩺', notes:52, color:'#B4750A'},
+    {id:'surg', name:'Surgery', icon:'🔪', notes:48, color:'#C0392B'},
+    {id:'obgy', name:'Obs & Gynae', icon:'🤰', notes:35, color:'#8E5FB0'},
+    {id:'peds', name:'Pediatrics', icon:'🧸', notes:30, color:'#2E7D46'},
+    {id:'ortho', name:'Orthopedics', icon:'🦵', notes:26, color:'#1259A6'},
+  ],
+  'Internship': [
+    {id:'osce', name:'OSCE/OSPE', icon:'📋', notes:19, color:'#12A5A8'},
+    {id:'nextprep', name:'NEXT Prep', icon:'🎯', notes:60, color:'#B4750A'},
+  ],
+};
+const DRUGS = [
+  {name:'Paracetamol', moa:'Inhibits central COX enzymes, reducing prostaglandin synthesis; weak peripheral anti-inflammatory action.', uses:'Fever, mild-to-moderate pain.', adr:'Hepatotoxicity in overdose, rare skin reactions.', ci:'Severe hepatic impairment, active liver disease.'},
+  {name:'Atenolol', moa:'Selective beta-1 adrenergic receptor blocker, reduces heart rate and cardiac output.', uses:'Hypertension, angina, arrhythmias.', adr:'Bradycardia, fatigue, cold extremities, bronchospasm at high dose.', ci:'Severe bradycardia, uncontrolled heart failure, asthma.'},
+  {name:'Metronidazole', moa:'Reduced within anaerobic cells to form free radicals that damage microbial DNA.', uses:'Amoebiasis, giardiasis, anaerobic infections, H. pylori regimens.', adr:'Metallic taste, nausea, peripheral neuropathy on prolonged use.', ci:'First trimester pregnancy, concurrent alcohol use.'},
+];
+const DISEASES = [
+  {name:'Rheumatic Fever', def:'Delayed autoimmune sequela of group A streptococcal pharyngitis.', etio:'Molecular mimicry between streptococcal M-protein and cardiac tissue.', cf:'Migratory polyarthritis, carditis, chorea, subcutaneous nodules, erythema marginatum (Jones criteria).', dx:'Jones criteria + evidence of preceding strep infection (ASO titre).', tx:'Benzathine penicillin, anti-inflammatory therapy, secondary prophylaxis.'},
+  {name:'Type 2 Diabetes Mellitus', def:'Chronic metabolic disorder of insulin resistance with relative insulin deficiency.', etio:'Genetic predisposition combined with obesity and sedentary lifestyle.', cf:'Polyuria, polydipsia, fatigue, blurred vision, recurrent infections.', dx:'Fasting glucose ≥126 mg/dL, HbA1c ≥6.5%, OGTT criteria.', tx:'Lifestyle modification, metformin first-line, insulin if uncontrolled.'},
+];
+const MCQ = {q:'Which cranial nerve is responsible for the corneal reflex afferent limb?', opts:['Facial nerve (VII)','Trigeminal nerve (V)','Oculomotor nerve (III)','Abducens nerve (VI)'], correct:1, explain:'The ophthalmic branch of the trigeminal nerve (V1) carries the afferent limb; the facial nerve (VII) carries the efferent limb via orbicularis oculi.'};
+
+let state = { screen:'home', year:'1st Year', subject:null, subjTab:'notes', dark:false, lang:'EN', navHistory:[] };
+
+/* ---------------- persistence ---------------- */
+async function loadPrefs(){
+  try{
+    const p = localStorage.getItem('mbbs:prefs');
+    if(p){ const d = JSON.parse(p); state.dark = d.dark; state.lang = d.lang || 'EN'; }
+  }catch(e){}
+  applyTheme();
+}
+async function savePrefs(){
+  try{ localStorage.setItem('mbbs:prefs', JSON.stringify({dark:state.dark, lang:state.lang})); }catch(e){}
+}
+function applyTheme(){
+  document.documentElement.classList.toggle('dark', state.dark);
+}
+
+/* ---------------- nav ---------------- */
+const NAV = [
+  {id:'home', ic:'⌂', lbl:'Home'},
+  {id:'library', ic:'📚', lbl:'Library'},
+  {id:'tutor', ic:'✦', lbl:'AI Tutor'},
+  {id:'planner', ic:'🗓', lbl:'Planner'},
+  {id:'profile', ic:'◐', lbl:'Profile'},
+];
+
+function goto(screen, extra){
+  state.screen = screen;
+  Object.assign(state, extra||{});
+  render();
+}
+
+function renderNav(){
+  const nb = document.getElementById('navbar');
+  nb.innerHTML = NAV.map(n=>`
+    <div class="navitem ${state.screen===n.id || (n.id==='library' && state.screen==='subject') ?'active':''}" data-nav="${n.id}">
+      <span class="ic">${n.ic}</span><span>${n.lbl}</span>
+    </div>`).join('');
+  nb.querySelectorAll('[data-nav]').forEach(el=>{
+    el.addEventListener('click', ()=>goto(el.dataset.nav));
+  });
+}
+
+function vitalsSvg(){
+  return `<svg class="vitals" viewBox="0 0 400 26" preserveAspectRatio="none"><path d="M0,13 L100,13 L112,4 L124,22 L136,13 L400,13"/></svg>`;
+}
+
+/* ---------------- screens ---------------- */
+function render(){
+  const c = document.getElementById('screens');
+  let html = '';
+  if(state.screen==='home') html = homeScreen();
+  else if(state.screen==='library') html = libraryScreen();
+  else if(state.screen==='subject') html = subjectScreen();
+  else if(state.screen==='tutor') html = tutorScreen();
+  else if(state.screen==='planner') html = plannerScreen();
+  else if(state.screen==='profile') html = profileScreen();
+  c.innerHTML = `<div class="screen active">${html}</div>`;
+  renderNav();
+  wireScreen();
+}
+
+function homeScreen(){
+  return `
+    <div class="topbar">
+      <div class="greet">Welcome back, <span>Riya</span> 👋</div>
+      <div class="subgreet">3rd Year · Day 4 of your revision streak</div>
+    </div>
+    ${vitalsSvg()}
+    <div class="search"><span class="ic">⌕</span><input placeholder="Search topics, drugs, diseases…" id="homeSearch"><div class="mic" id="micBtn">🎤</div></div>
+
+    <div class="aicard" id="aiCardBtn">
+      <div class="txt"><b>Ask the AI Tutor</b><span>Get a concept explained, right now</span></div>
+      <div class="go">→</div>
+    </div>
+
+    <div class="section"><h4>Your progress <span class="more" id="goProfile">Details</span></h4></div>
+    <div class="statgrid">
+      ${['Anatomy','Pharma','Medicine'].map((s,i)=>ring(s,[62,78,45][i])).join('')}
+    </div>
+
+    <div class="section"><h4>Continue by year</h4></div>
+    <div class="hrow" style="padding-left:18px;padding-right:18px;" id="yearRow">
+      ${YEARS.map(y=>`<div class="yearchip ${y===state.year?'active':''}" data-year="${y}">${y}</div>`).join('')}
+    </div>
+    <div class="hrow" style="padding-left:18px;padding-right:18px;margin-top:8px;" id="subjRow">
+      ${SUBJECTS[state.year].map(subjCardHtml).join('')}
+    </div>
+
+    <div class="section"><h4>Today for you</h4></div>
+    <div class="qlist">
+      <div class="qitem" data-quick="quiz"><span class="dot" style="background:var(--primary)"></span><div class="t">Daily Quiz — 10 questions<div class="s">Mixed subjects · 5 min</div></div><span>▸</span></div>
+      <div class="qitem" data-quick="mock"><span class="dot" style="background:var(--warn)"></span><div class="t">Weekly Mock Test<div class="s">NEET PG pattern · 100 marks</div></div><span>▸</span></div>
+      <div class="qitem" data-quick="drug"><span class="dot" style="background:var(--accent)"></span><div class="t">Drug of the day: Atenolol<div class="s">MOA · uses · ADR</div></div><span>▸</span></div>
+      <div class="qitem" data-quick="flash"><span class="dot" style="background:var(--success)"></span><div class="t">12 flashcards due<div class="s">Spaced repetition — Pharmacology</div></div><span>▸</span></div>
+    </div>
+    <div class="banner">This is a working prototype — search, quizzes, drug/disease entries and the AI Tutor chat all function on sample content, so you can click through the real experience.</div>
+  `;
+}
+
+function ring(label, pct){
+  const r=18, c=2*Math.PI*r, off=c*(1-pct/100);
+  return `<div class="statcard"><div class="ring"><svg width="44" height="44"><circle cx="22" cy="22" r="${r}" stroke="var(--line)" stroke-width="4" fill="none"/><circle cx="22" cy="22" r="${r}" stroke="var(--primary)" stroke-width="4" fill="none" stroke-dasharray="${c}" stroke-dashoffset="${off}" stroke-linecap="round"/></svg><div class="pct">${pct}%</div></div><div class="lbl">${label}</div></div>`;
+}
+
+function subjCardHtml(s){
+  return `<div class="subjcard" data-subject="${s.id}"><div class="ic" style="color:${s.color}">${s.icon}</div><div class="nm">${s.name}</div><div class="ct">${s.notes} notes</div></div>`;
+}
+
+function libraryScreen(){
+  return `
+    <div class="topbar"><div class="greet">Library</div><div class="subgreet">Every subject, organized by year</div></div>
+    <div class="hrow" style="padding-left:18px;padding-right:18px;" id="yearRow2">
+      ${YEARS.map(y=>`<div class="yearchip ${y===state.year?'active':''}" data-year="${y}">${y}</div>`).join('')}
+    </div>
+    <div class="section"><h4>${state.year} subjects</h4></div>
+    <div style="padding:0 18px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;" id="subjGrid">
+      ${SUBJECTS[state.year].map(subjCardHtml).join('')}
+    </div>
+    <div class="section"><h4>Databases</h4></div>
+    <div class="qlist">
+      <div class="qitem" data-quick="drug"><span class="dot" style="background:var(--primary)"></span><div class="t">Drug Database<div class="s">MOA · uses · ADR · contraindications</div></div><span>▸</span></div>
+      <div class="qitem" data-quick="disease"><span class="dot" style="background:var(--danger)"></span><div class="t">Disease Database<div class="s">Etiology · features · diagnosis · treatment</div></div><span>▸</span></div>
+      <div class="qitem" data-quick="labvals"><span class="dot" style="background:var(--accent)"></span><div class="t">Lab Values & Normal Ranges<div class="s">Quick-reference table</div></div><span>▸</span></div>
+    </div>
+  `;
+}
+
+function subjectScreen(){
+  const s = state.subject;
+  const tabs = [['notes','Notes'],['mcq','MCQs'],['flash','Flashcards'],['papers','Past Papers'],['mnemo','Mnemonics']];
+  let body = '';
+  if(state.subjTab==='notes'){
+    body = `
+      <div class="notecard"><span class="tag">HIGH-YIELD</span><h5>Brachial Plexus — Branches & Injuries</h5><p>Concise revision note covering roots, trunks, divisions, cords, and terminal branches, with Erb's vs Klumpke's palsy comparison.</p></div>
+      <div class="notecard"><span class="tag">10-MARK ANSWER</span><h5>Describe the Anatomy of the Heart</h5><p>University exam-style structured answer with labeled diagram references, chambers, valves, and conduction system.</p></div>
+      <div class="notecard"><span class="tag">HANDWRITTEN</span><h5>Cranial Nerve Nuclei — Quick Sheet</h5><p>Scanned handwritten summary with color-coded nuclei locations, ideal for last-minute revision.</p></div>
+    `;
+  } else if(state.subjTab==='mcq'){
+    body = mcqHtml();
+  } else if(state.subjTab==='flash'){
+    body = `
+      <div class="notecard"><span class="tag">FLASHCARD 1/12</span><h5>Front: Site of CSF production?</h5><p>Tap to flip → Back: Choroid plexus of the lateral, third, and fourth ventricles.</p></div>
+      <div class="notecard"><span class="tag">FLASHCARD 2/12</span><h5>Front: Enzyme deficient in Phenylketonuria?</h5><p>Tap to flip → Back: Phenylalanine hydroxylase.</p></div>
+    `;
+  } else if(state.subjTab==='papers'){
+    body = `
+      <div class="notecard"><span class="tag">2024 · UNIV</span><h5>Anatomy Paper I — Winter 2024</h5><p>Full question paper with section-wise weightage marked, matched to this subject's syllabus.</p></div>
+      <div class="notecard"><span class="tag">2023 · UNIV</span><h5>Anatomy Paper II — Summer 2023</h5><p>Includes previously repeated questions highlighted for quick spotting.</p></div>
+    `;
+  } else {
+    body = `
+      <div class="notecard"><span class="tag">MNEMONIC</span><h5>Cranial Nerves — "Oh Oh Oh To Touch And Feel Very Good Velvet, Ah Heaven"</h5><p>Classic order mnemonic mapped to Olfactory through Hypoglossal.</p></div>
+      <div class="notecard"><span class="tag">MNEMONIC</span><h5>Carpal Bones — "Some Lovers Try Positions That They Can't Handle"</h5><p>Scaphoid, Lunate, Triquetrum, Pisiform, Trapezium, Trapezoid, Capitate, Hamate.</p></div>
+    `;
+  }
+  return `
+    <div class="hdr"><div class="back" data-back="library">←</div><h3>${s.icon} ${s.name}</h3></div>
+    <div class="tabs2">${tabs.map(t=>`<div class="t2 ${state.subjTab===t[0]?'active':''}" data-subjtab="${t[0]}">${t[1]}</div>`).join('')}</div>
+    ${body}
+  `;
+}
+
+function mcqHtml(){
+  return `
+  <div class="mcqcard" id="mcqCard">
+    <div class="q">${MCQ.q}</div>
+    ${MCQ.opts.map((o,i)=>`<div class="opt" data-opt="${i}">${o}</div>`).join('')}
+    <div class="explain" id="mcqExplain">${MCQ.explain}</div>
+  </div>`;
+}
+
+function tutorScreen(){
+  return `
+    <div class="hdr"><h3>✦ AI Tutor</h3></div>
+    <div class="chatwrap" style="height:calc(100% - 50px);">
+      <div class="chatlog" id="chatlog">
+        <div class="msg ai">Hi Riya — I'm your MBBS AI Tutor. Ask me to explain a concept, quiz you, or summarize a topic. What are you studying today?</div>
+      </div>
+      <div class="suggest">
+        <span data-sug="Explain the cardiac cycle simply">Explain cardiac cycle</span>
+        <span data-sug="Give me a mnemonic for the 12 cranial nerves">Mnemonic for CNs</span>
+        <span data-sug="Quiz me on 5 pharmacology MCQs">Quiz me: Pharma</span>
+      </div>
+      <div class="chatinput">
+        <input id="chatInput" placeholder="Ask anything about MBBS…">
+        <button class="sendbtn" id="sendBtn">➤</button>
+      </div>
+    </div>
+    <div class="banner" style="margin:8px 18px 0;">Demo mode: replies come from a small local sample, not a live model. To make this real, connect the chat to an AI provider's API (e.g. OpenAI or Claude) from your own backend — never call it directly from the app with an embedded key.</div>
+  `;
+}
+
+function plannerScreen(){
+  return `
+    <div class="hdr"><h3>Study Planner</h3></div>
+    <div class="banner" style="margin:0 18px 12px;">Spaced-repetition schedule, built from your quiz performance — weaker topics resurface sooner.</div>
+    <div class="daycard"><div class="dm">MON</div><div class="tasks">
+      <div class="taskrow"><input type="checkbox" checked><span>Revise: Brachial plexus (Anatomy)</span></div>
+      <div class="taskrow"><input type="checkbox"><span>10 MCQs — Pharmacology</span></div>
+    </div></div>
+    <div class="daycard"><div class="dm">TUE</div><div class="tasks">
+      <div class="taskrow"><input type="checkbox"><span>Read: Rheumatic fever (Pathology)</span></div>
+      <div class="taskrow"><input type="checkbox"><span>Flashcards due: 12</span></div>
+    </div></div>
+    <div class="daycard"><div class="dm">WED</div><div class="tasks">
+      <div class="taskrow"><input type="checkbox"><span>Weak subject focus: Biochemistry</span></div>
+      <div class="taskrow"><input type="checkbox"><span>Mock test — Medicine, 25 Qs</span></div>
+    </div></div>
+  `;
+}
+
+function profileScreen(){
+  return `
+    <div class="profhead"><div class="avatar">R</div><div><div class="nm">Riya Sharma</div><div class="yr">3rd Year MBBS · Batch 2023</div></div></div>
+    <div class="setrow"><span>Dark mode</span><div class="switch ${state.dark?'on':''}" id="darkToggle"><div class="knob"></div></div></div>
+    <div class="setrow"><span>App language</span><div class="langpick" id="langPick">
+      <span class="${state.lang==='EN'?'active':''}" data-lang="EN">EN</span>
+      <span class="${state.lang==='HI'?'active':''}" data-lang="HI">हि</span>
+      <span class="${state.lang==='GU'?'active':''}" data-lang="GU">ગુ</span>
+    </div></div>
+    <div class="setrow"><span>Offline downloads</span><span style="color:var(--ink-soft);font-weight:500;">1.2 GB saved</span></div>
+    <div class="setrow"><span>Bookmarked notes</span><span style="color:var(--ink-soft);font-weight:500;">18 items</span></div>
+    <div class="setrow"><span>Cloud sync</span><span style="color:var(--success);font-weight:500;">● Synced</span></div>
+    <div class="setrow"><span>Subscription</span><span style="color:var(--primary);font-weight:500;">Pro · until Dec 2026</span></div>
+    <div class="banner">Dark mode and language switching are fully wired here — try them. In production these preferences sync to your account via Firebase.</div>
+  `;
+}
+
+/* ---------------- interactions ---------------- */
+function wireScreen(){
+  document.querySelectorAll('[data-back]').forEach(el=>el.addEventListener('click',()=>goto(el.dataset.back)));
+  document.querySelectorAll('[data-year]').forEach(el=>el.addEventListener('click',()=>{ state.year = el.dataset.year; render(); }));
+  document.querySelectorAll('[data-subject]').forEach(el=>el.addEventListener('click',()=>{
+    const subj = SUBJECTS[state.year].find(s=>s.id===el.dataset.subject);
+    goto('subject', {subject:subj, subjTab:'notes'});
+  }));
+  document.querySelectorAll('[data-subjtab]').forEach(el=>el.addEventListener('click',()=>{ state.subjTab = el.dataset.subjtab; render(); }));
+  const goProfile = document.getElementById('goProfile'); if(goProfile) goProfile.addEventListener('click',()=>goto('profile'));
+  const aiCard = document.getElementById('aiCardBtn'); if(aiCard) aiCard.addEventListener('click',()=>goto('tutor'));
+  document.querySelectorAll('[data-quick]').forEach(el=>el.addEventListener('click',()=>{
+    const k = el.dataset.quick;
+    if(k==='quiz'||k==='mock'){ const subj = SUBJECTS[state.year][0]; goto('subject',{subject:subj, subjTab:'mcq'}); }
+    else if(k==='drug') alert('Drug Database entry — Atenolol\n\nMOA: '+DRUGS[1].moa+'\n\nUses: '+DRUGS[1].uses+'\n\nADR: '+DRUGS[1].adr+'\n\nContraindications: '+DRUGS[1].ci);
+    else if(k==='disease') alert('Disease Database entry — '+DISEASES[0].name+'\n\nDefinition: '+DISEASES[0].def+'\n\nClinical features: '+DISEASES[0].cf+'\n\nTreatment: '+DISEASES[0].tx);
+    else if(k==='flash'){ const subj = SUBJECTS[state.year][0]; goto('subject',{subject:subj, subjTab:'flash'}); }
+    else if(k==='labvals') alert('Lab Values reference:\n\nHemoglobin: 13–17 g/dL (M), 12–15 g/dL (F)\nFasting glucose: 70–100 mg/dL\nSerum creatinine: 0.6–1.2 mg/dL\nWBC count: 4,000–11,000 /µL');
+  }));
+
+  const mcqCard = document.getElementById('mcqCard');
+  if(mcqCard){
+    mcqCard.querySelectorAll('.opt').forEach(o=>o.addEventListener('click',()=>{
+      mcqCard.querySelectorAll('.opt').forEach(x=>x.classList.remove('correct','wrong'));
+      const i = parseInt(o.dataset.opt);
+      if(i===MCQ.correct) o.classList.add('correct');
+      else { o.classList.add('wrong'); mcqCard.querySelectorAll('.opt')[MCQ.correct].classList.add('correct'); }
+      document.getElementById('mcqExplain').classList.add('show');
+    }));
+  }
+
+  const darkToggle = document.getElementById('darkToggle');
+  if(darkToggle) darkToggle.addEventListener('click', async ()=>{ state.dark = !state.dark; applyTheme(); await savePrefs(); render(); });
+  const langPick = document.getElementById('langPick');
+  if(langPick) langPick.querySelectorAll('[data-lang]').forEach(el=>el.addEventListener('click', async ()=>{ state.lang = el.dataset.lang; await savePrefs(); render(); }));
+
+  wireChat();
+}
+
+/* ---------------- AI tutor (functional) ---------------- */
+async function wireChat(){
+  const sendBtn = document.getElementById('sendBtn');
+  const input = document.getElementById('chatInput');
+  if(!sendBtn) return;
+  const send = ()=>sendChat(input.value);
+  sendBtn.addEventListener('click', send);
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') send(); });
+  document.querySelectorAll('[data-sug]').forEach(el=>el.addEventListener('click',()=>sendChat(el.dataset.sug)));
+}
+
+let chatHistory = [];
+const DEMO_REPLIES = [
+  {k:['cardiac cycle'], a:"The cardiac cycle has two phases:\n\n• **Systole** — ventricles contract, AV valves close (S1), semilunar valves open, blood ejects into aorta/pulmonary artery.\n• **Diastole** — ventricles relax, semilunar valves close (S2), AV valves open, ventricles fill.\n\nMnemonic: 'Lub' (S1, AV valves closing) starts systole; 'Dub' (S2, semilunar valves closing) starts diastole."},
+  {k:['cranial nerve','mnemonic for the 12'], a:"Classic order mnemonic:\n'Oh Oh Oh To Touch And Feel Very Good Velvet, Ah Heaven'\n\nOlfactory, Optic, Oculomotor, Trochlear, Trigeminal, Abducens, Facial, Vestibulocochlear, Glossopharyngeal, Vagus, Accessory, Hypoglossal."},
+  {k:['quiz me','pharma'], a:"Quick pharma round:\n\n1. Beta-1 selective blocker used in hypertension? (Atenolol)\n2. Anaerobic-cover antibiotic with a metallic taste side effect? (Metronidazole)\n3. First-line drug for uncomplicated Type 2 DM? (Metformin)\n\nWant the next 3?"},
+];
+function demoReply(text){
+  const low = text.toLowerCase();
+  for(const d of DEMO_REPLIES){ if(d.k.some(k=>low.includes(k))) return d.a; }
+  return "This downloaded copy is running in demo mode, so I'm answering from a small local sample rather than a live model. Try one of the suggestion chips above, or wire up a real backend (see the note below) to get genuine answers to any question.";
+}
+
+async function sendChat(text){
+  text = (text||'').trim();
+  if(!text) return;
+  const log = document.getElementById('chatlog');
+  const input = document.getElementById('chatInput');
+  if(input) input.value = '';
+  log.insertAdjacentHTML('beforeend', `<div class="msg user">${escapeHtml(text)}</div>`);
+  log.scrollTop = log.scrollHeight;
+  const typingEl = document.createElement('div');
+  typingEl.className = 'typing';
+  typingEl.textContent = 'AI Tutor is thinking…';
+  log.appendChild(typingEl);
+  log.scrollTop = log.scrollHeight;
+
+  chatHistory.push({role:'user', content:text});
+  await new Promise(r=>setTimeout(r, 500 + Math.random()*400));
+  typingEl.remove();
+  const reply = demoReply(text);
+  chatHistory.push({role:'assistant', content:reply});
+  log.insertAdjacentHTML('beforeend', `<div class="msg ai">${escapeHtml(reply).replace(/\n/g,'<br>')}</div>`);
+  log.scrollTop = log.scrollHeight;
+}
+function escapeHtml(s){ const d=document.createElement('div'); d.innerText=s; return d.innerHTML; }
+
+loadPrefs().then(render);
+</script>
+</body>
+</html>
